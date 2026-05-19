@@ -1,0 +1,16 @@
+[project]
+name = "github-dev-card-backend"
+version = "0.1.0"
+description = "Backend for GitHub Dev Card Generator using Google ADK and MCP"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "mcp",
+    "pydantic",
+    "python-dotenv",
+    "httpx",
+    "google-generativeai",
+    "jinja2",
+    "google-adk",
+]

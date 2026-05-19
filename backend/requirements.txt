@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+mcp
+pydantic
+python-dotenv
+httpx
+# google-adk (replace with actual package name when available)

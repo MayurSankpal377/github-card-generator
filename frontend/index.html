@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Dev Card Generator</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- React -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        github: {
+                            dark: '#0d1117',
+                            border: '#30363d',
+                            blue: '#58a6ff',
+                            button: '#238636',
+                            buttonHover: '#2ea043'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: .5;
+            }
+        }
+
+        .card-container {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="root" class="w-full max-w-[600px]"></div>
+
+    <script type="text/babel">
+
+        const BACKEND_BASE_URL = "http://localhost:8080";
+
+        const { useState } = React;
+
+        function App() {
+
+            const [username, setUsername] = useState('');
+            const [loading, setLoading] = useState(false);
+            const [result, setResult] = useState(null);
+            const [error, setError] = useState(null);
+            const [copied, setCopied] = useState(false);
+
+            const handleGenerate = async (e) => {
+
+                e.preventDefault();
+
+                if (!username.trim()) return;
+
+                setLoading(true);
+                setError(null);
+                setResult(null);
+
+                try {
+
+                    const response = await fetch(`${BACKEND_BASE_URL}/generate`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            username: username.trim()
+                        })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Failed to generate card');
+                    }
+
+                    const data = await response.json();
+
+                    if (data.status === 'failed') {
+                        throw new Error(data.message || 'Username not found');
+                    }
+
+                    setResult(data);
+
+                } catch (err) {
+
+                    console.error(err);
+                    setError(err.message);
+
+                } finally {
+
+                    setLoading(false);
+                }
+            };
+
+            const copyToClipboard = () => {
+
+                if (result?.card_url) {
+
+                    const fullUrl = `${BACKEND_BASE_URL}${result.card_url}`;
+
+                    navigator.clipboard.writeText(fullUrl);
+
+                    setCopied(true);
+
+                    setTimeout(() => {
+                        setCopied(false);
+                    }, 2000);
+                }
+            };
+
+            return (
+
+                <div className="space-y-8 text-center">
+
+                    <div>
+                        <h1 className="text-4xl font-bold text-white mb-2">
+                            GitHub Dev Card Generator
+                        </h1>
+
+                        <p className="text-gray-400 text-lg">
+                            Enter any public GitHub username
+                        </p>
+                    </div>
+
+                    <form
+                        onSubmit={handleGenerate}
+                        className="flex flex-col sm:flex-row gap-3"
+                    >
+
+                        <input
+                            type="text"
+                            value={username}
+                            onChange={(e) => setUsername(e.target.value)}
+                            placeholder="e.g. torvalds"
+                            className="flex-1 bg-github-dark border border-github-border rounded-md px-4 py-3 text-white focus:outline-none focus:border-github-blue focus:ring-1 focus:ring-github-blue"
+                            disabled={loading}
+                        />
+
+                        <button
+                            className={`px-6 py-3 rounded-md font-semibold text-white ${
+                                loading
+                                    ? 'bg-gray-600 cursor-not-allowed'
+                                    : 'bg-github-button hover:bg-github-buttonHover'
+                            }`}
+                            type="submit"
+                            disabled={loading}
+                        >
+                            {loading ? 'Generating...' : 'Generate Card'}
+                        </button>
+
+                    </form>
+
+                    {loading && (
+
+                        <div className="space-y-4">
+
+                            <div className="bg-github-border h-[250px] w-full rounded-xl pulse"></div>
+
+                            <div className="h-4 bg-github-border w-3/4 mx-auto rounded pulse"></div>
+
+                        </div>
+                    )}
+
+                    {error && (
+
+                        <div className="p-4 bg-red-900/20 border border-red-500/50 rounded-lg text-red-400">
+                            ⚠️ {error}
+                        </div>
+                    )}
+
+                    {result && !loading && (
+
+                        <div className="space-y-6 flex flex-col items-center">
+
+                            <div
+                                className="card-container shadow-2xl overflow-hidden rounded-xl"
+                                dangerouslySetInnerHTML={{
+                                    __html: result.card_html
+                                }}
+                            />
+
+                            <button
+                                onClick={copyToClipboard}
+                                className="flex items-center gap-2 px-4 py-2 bg-github-border/50 hover:bg-github-border rounded-md text-sm font-medium text-white border border-github-border"
+                            >
+
+                                <svg
+                                    className="w-4 h-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth="2"
+                                        d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"
+                                    ></path>
+                                </svg>
+
+                                {copied ? 'Copied Link!' : 'Copy Shareable Link'}
+
+                            </button>
+
+                        </div>
+                    )}
+
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+
+        root.render(<App />);
+
+    </script>
+
+</body>
+</html>
